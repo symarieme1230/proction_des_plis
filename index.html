@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Démonstration - Sécurité des Dates d'Ouverture des Plis</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #1a237e, #283593);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+
+        .demo-section {
+            padding: 40px;
+        }
+
+        .scenario {
+            background: #f8f9fa;
+            padding: 25px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            border-left: 5px solid #1a237e;
+            text-align: center;
+        }
+
+        .scenario h3 {
+            color: #1a237e;
+            margin-bottom: 15px;
+            font-size: 1.4rem;
+        }
+
+        /* Timeline sécurisée */
+        .timeline-container {
+            margin: 40px 0;
+        }
+
+        .timeline {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin: 30px 0;
+            position: relative;
+        }
+
+        .timeline::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: #e0e0e0;
+            z-index: 1;
+        }
+
+        .timeline-item {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            text-align: center;
+            position: relative;
+            z-index: 2;
+            min-width: 200px;
+            border: 2px solid #4CAF50;
+            transition: all 0.3s ease;
+        }
+
+        .timeline-item.postponed {
+            border-color: #FF9800;
+            background: #fff3e0;
+            transform: scale(1.05);
+        }
+
+        .timeline-item.blocked {
+            border-color: #f44336;
+            background: #ffebee;
+            transform: scale(0.95);
+            opacity: 0.7;
+        }
+
+        .date {
+            font-size: 1.3rem;
+            font-weight: bold;
+            color: #1a237e;
+            margin-bottom: 10px;
+        }
+
+        .modification-info {
+            font-size: 0.9rem;
+            color: #666;
+            margin-top: 5px;
+        }
+
+        .status {
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            margin-top: 10px;
+        }
+
+        .status-normal {
+            background: #e8f5e8;
+            color: #2d5a27;
+        }
+
+        .status-postponed {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .status-blocked {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        /* Règles de sécurité */
+        .security-rules {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+            margin: 40px 0;
+        }
+
+        .rule-card {
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            text-align: center;
+            border-top: 4px solid;
+        }
+
+        .rule-card.allowed {
+            border-top-color: #4CAF50;
+        }
+
+        .rule-card.denied {
+            border-top-color: #f44336;
+        }
+
+        .rule-icon {
+            font-size: 3rem;
+            margin-bottom: 15px;
+        }
+
+        /* Journal des modifications */
+        .modification-log {
+            background: #f8f9fa;
+            padding: 25px;
+            border-radius: 10px;
+            margin-top: 30px;
+            border: 2px solid #e9ecef;
+        }
+
+        .modification-log h3 {
+            color: #1a237e;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .log-entry {
+            background: white;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 8px;
+            border-left: 4px solid;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        .log-entry.postponed {
+            border-left-color: #FF9800;
+            background: #fffaf0;
+        }
+
+        .log-entry.blocked {
+            border-left-color: #f44336;
+            background: #ffebee;
+        }
+
+        .log-entry.normal {
+            border-left-color: #4CAF50;
+        }
+
+        .log-meta {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 0.9rem;
+        }
+
+        .log-user {
+            font-weight: bold;
+            color: #1a237e;
+        }
+
+        .log-date {
+            color: #666;
+        }
+
+        .log-details {
+            margin-bottom: 8px;
+        }
+
+        .log-reason {
+            font-style: italic;
+            color: #666;
+            font-size: 0.9rem;
+            padding-top: 8px;
+            border-top: 1px dashed #ddd;
+        }
+
+        /* Contrôles de démonstration */
+        .demo-controls {
+            text-align: center;
+            margin: 40px 0;
+        }
+
+        .btn {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 25px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin: 0 10px;
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #4CAF50, #45a049);
+            color: white;
+        }
+
+        .btn-success:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(76, 175, 80, 0.4);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #f44336, #d32f2f);
+            color: white;
+        }
+
+        .btn-danger:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(244, 67, 54, 0.4);
+        }
+
+        /* Message de sécurité */
+        .security-message {
+            background: #fff3e0;
+            border: 2px solid #FF9800;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+            text-align: center;
+        }
+
+        .security-alert {
+            background: #ffebee;
+            border: 2px solid #f44336;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+            text-align: center;
+        }
+
+        @media (max-width: 768px) {
+            .timeline {
+                flex-direction: column;
+                gap: 20px;
+            }
+            
+            .timeline::before {
+                display: none;
+            }
+            
+            .security-rules {
+                grid-template-columns: 1fr;
+            }
+            
+            .demo-controls {
+                display: flex;
+                flex-direction: column;
+                gap: 15px;
+            }
+            
+            .btn {
+                margin: 5px 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔒 Sécurité des Dates d'Ouverture des Plis</h1>
+            <p>Protocole de modification sécurisé - Prolongation possible, accélération impossible</p>
+        </div>
+
+        <div class="demo-section">
+            <!-- Scénario -->
+            <div class="scenario">
+                <h3>🛡️ Protocole de Modification Sécurisé</h3>
+                <p>Dans notre système, une date d'ouverture des plis ne peut être que prolongée, jamais accélérée</p>
+            </div>
+
+            <!-- Règles de sécurité -->
+            <div class="security-rules">
+                <div class="rule-card allowed">
+                    <div class="rule-icon">✅</div>
+                    <h4>PROLONGATION AUTORISÉE</h4>
+                    <p>Report possible avec notification à toutes les entreprises</p>
+                    <div class="status status-postponed" style="margin-top: 15px;">Ex: 25 Mai → 30 Mai</div>
+                </div>
+                
+                <div class="rule-card denied">
+                    <div class="rule-icon">❌</div>
+                    <h4>ACCÉLÉRATION IMPOSSIBLE</h4>
+                    <p>Avancement bloqué pour protéger l'intégrité du processus</p>
+                    <div class="status status-blocked" style="margin-top: 15px;">25 Mai → 20 Mai ⛔</div>
+                </div>
+            </div>
+
+            <!-- Timeline sécurisée -->
+            <div class="timeline-container">
+                <h3 style="text-align: center; color: #1a237e; margin-bottom: 20px;">📅 Chronologie Sécurisée - AO-2023-058</h3>
+                <div class="timeline">
+                    <div class="timeline-item">
+                        <div class="date">15 Mai 2023</div>
+                        <div>Publication initiale</div>
+                        <div class="status status-normal">Date originale</div>
+                    </div>
+                    
+                    <div class="timeline-item postponed">
+                        <div class="date">18 Mai 2023</div>
+                        <div>Date prolongée</div>
+                        <div class="modification-info">25 Mai → 30 Mai</div>
+                        <div class="status status-postponed">Prolongé (+5 jours)</div>
+                    </div>
+                    
+                    <div class="timeline-item blocked">
+                        <div class="date">22 Mai 2023</div>
+                        <div>Tentative d'avancement</div>
+                        <div class="modification-info">30 Mai → 25 Mai</div>
+                        <div class="status status-blocked">BLOQUÉ par le système</div>
+                    </div>
+                    
+                    <div class="timeline-item">
+                        <div class="date">30 Mai 2023</div>
+                        <div>Ouverture des plis</div>
+                        <div class="status status-normal">Processus sécurisé</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Message de sécurité -->
+            <div class="security-message">
+                <h4>🛡️ Pourquoi l'accélération est-elle bloquée ?</h4>
+                <p>L'avancement d'une date d'ouverture permettrait un accès anticipé aux documents soumis, 
+                compromettant l'intégrité et la confidentialité du processus. Seule la prolongation est autorisée.</p>
+            </div>
+
+            <!-- Journal des modifications -->
+            <div class="modification-log">
+                <h3>📋 Journal des Modifications - Traçabilité et Sécurité</h3>
+                
+                <div class="log-entry normal">
+                    <div class="log-meta">
+                        <span class="log-user">Système</span>
+                        <span class="log-date">15/05/2023 10:00</span>
+                    </div>
+                    <div class="log-details">
+                        <strong>Appel d'offres AO-2023-058 publié</strong><br>
+                        Date d'ouverture initiale: 25/05/2023 10:00
+                    </div>
+                </div>
+                
+                <div class="log-entry postponed">
+                    <div class="log-meta">
+                        <span class="log-user">Admin Commission</span>
+                        <span class="log-date">18/05/2023 14:30</span>
+                    </div>
+                    <div class="log-details">
+                        <strong>MODIFICATION AUTORISÉE - Prolongation</strong><br>
+                        Ancienne date: 25/05/2023 → Nouvelle date: 30/05/2023
+                    </div>
+                    <div class="log-reason">
+                        <strong>Motif:</strong> Demande de délai supplémentaire par les entreprises candidates
+                    </div>
+                </div>
+                
+                <div class="log-entry blocked">
+                    <div class="log-meta">
+                        <span class="log-user">Utilisateur X</span>
+                        <span class="log-date">22/05/2023 09:15</span>
+                    </div>
+                    <div class="log-details">
+                        <strong>TENTATIVE BLOQUÉE - Accélération impossible</strong><br>
+                        Tentative: 30/05/2023 → 25/05/2023
+                    </div>
+                    <div class="log-reason">
+                        <strong>Raison du blocage:</strong> Le système interdit l'avancement des dates d'ouverture pour préserver la confidentialité des soumissions
+                    </div>
+                </div>
+            </div>
+
+            <!-- Contrôles de démonstration -->
+            <div class="demo-controls">
+                <button class="btn btn-success" onclick="showPostponementScenario()">
+                    ✅ Tester une Prolongation
+                </button>
+                <button class="btn btn-danger" onclick="showBlockedAdvancement()">
+                    ❌ Tester un Avancement (Bloqué)
+                </button>
+            </div>
+
+            <!-- Alerte de sécurité -->
+            <div class="security-alert" id="blockedAlert" style="display: none;">
+                <h4>🚨 TENTATIVE BLOQUÉE PAR LE SYSTÈME</h4>
+                <p><strong>Action:</strong> Avancement de la date d'ouverture des plis</p>
+                <p><strong>Raison du blocage:</strong> L'accélération des dates est interdite pour protéger l'intégrité du processus</p>
+                <p><strong>Conséquence:</strong> La date reste inchangée, un rapport d'incident est généré</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function showPostponementScenario() {
+            alert("✅ PROLONGATION AUTORISÉE\n\n" +
+                  "• Date initiale: 25 Mai 2023\n" +
+                  "• Nouvelle date: 30 Mai 2023\n" +
+                  "• Modification: Prolongation de 5 jours\n" +
+                  "• Statut: ✅ AUTORISÉ\n" +
+                  "• Action: Notification envoyée à toutes les entreprises\n" +
+                  "• Résultat: Processus transparent et sécurisé");
+        }
+
+        function showBlockedAdvancement() {
+            // Afficher l'alerte de sécurité
+            const alert = document.getElementById('blockedAlert');
+            alert.style.display = 'block';
+            
+            // Animation d'apparition
+            alert.style.opacity = '0';
+            alert.style.transform = 'scale(0.9)';
+            setTimeout(() => {
+                alert.style.transition = 'all 0.5s ease';
+                alert.style.opacity = '1';
+                alert.style.transform = 'scale(1)';
+            }, 100);
+
+            alert("❌ TENTATIVE D'AVANCEMENT BLOQUÉE\n\n" +
+                  "• Date actuelle: 30 Mai 2023\n" +
+                  "• Tentative: 25 Mai 2023\n" +
+                  "• Modification: Avancement de 5 jours\n" +
+                  "• Statut: 🚨 BLOQUÉ PAR LE SYSTÈME\n" +
+                  "• Raison: Protection de la confidentialité\n" +
+                  "• Action: Rapport de sécurité généré\n" +
+                  "• Résultat: Date maintenue à 30 Mai 2023");
+        }
+
+        // Animation d'entrée initiale
+        document.addEventListener('DOMContentLoaded', function() {
+            const elements = document.querySelectorAll('.timeline-item, .rule-card');
+            elements.forEach((el, index) => {
+                el.style.opacity = '0';
+                el.style.transform = 'translateY(20px)';
+                setTimeout(() => {
+                    el.style.transition = 'all 0.6s ease';
+                    el.style.opacity = '1';
+                    el.style.transform = 'translateY(0)';
+                }, index * 200);
+            });
+        });
+    </script>
+</body>
+</html>
